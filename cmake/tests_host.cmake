@@ -550,6 +550,12 @@ target_include_directories(ple_reader_test PRIVATE ${_gpu_include_directories})
 target_link_libraries(ple_reader_test PRIVATE model_qwen4exp_kernels kernels core ${_gpu_runtime_target})
 basalt_embed_manifest(ple_reader_test)
 basalt_gpu_test(NAME ple_reader_selftest COMMAND ple_reader_test --selftest)
+
+add_executable(warm_prompt_test tests/models/qwen4exp/warm_prompt_test.cpp)
+target_include_directories(warm_prompt_test PRIVATE src ${_gpu_include_directories})
+target_link_libraries(warm_prompt_test PRIVATE model_qwen4exp_kernels kernels core ${_gpu_runtime_target})
+basalt_embed_manifest(warm_prompt_test)
+basalt_cpu_test(NAME warm_prompt_test COMMAND warm_prompt_test)
 endif()
 
 # The GPU test runs ON THE TARGET PC. `--selftest` allocates

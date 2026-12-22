@@ -8,6 +8,7 @@
 #include "basalt/models/qwen4exp/shared_names.hpp"
 #include "../../../program/serve/session_engine.hpp"
 #include "session.hpp"
+#include "warm_prompt.hpp"
 
 namespace basalt::models::qwen4exp::serve {
 
@@ -222,12 +223,7 @@ void Engine::warm_prompt_path(Session& s) {
         while (n > 1024 && slot_room_wanted(0, n) > 0) n -= 256;
         read_n[k++ & 1] = n;
         if (slot_room_wanted(0, n) > 0) return false;
-        std::vector<int32_t> ids((size_t) n);
-        uint32_t x = 12345u;
-        for (int32_t& t : ids) {   // a small band of ordinary ids: the PLE rows stay in a few pages
-            x = x * 1664525u + 1013904223u;
-            t = (int32_t) (1000 + (x >> 8) % 4000);
-        }
+        const std::vector<int32_t> ids = warm_prompt_ids(n);
         basalt::model::PrefillRequest r;
         r.tokens = ids.data();
         r.n_tokens = (int) (n - 1);
@@ -253,6 +249,7 @@ void Engine::warm_prompt_path(Session& s) {
     basalt::log::info("basalt serve", "prompt path warmed by two internal prompts of %lld and %lld tokens (%s) in %.1f s",
                       (long long) read_n[0], (long long) read_n[1], a && b ? "both read" : "one or both skipped",
                       std::chrono::duration<double>(Clock::now() - t0).count());
+    if (const std::string io = ple_table.io_report(); !io.empty()) basalt::log::info("basalt serve", "%s", io.c_str());
 }
 
 // The elastic KV's ceiling with everything loaded, warmed and reserved: the start states it once, as the log line and as
